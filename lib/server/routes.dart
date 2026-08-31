@@ -1,10 +1,8 @@
 /// Holds route definitions.
 abstract class APServerRoute {
-  static const String timetable = 'vozni-redi';
+  static const String timetable = 'vozni-red';
   static const String wpAdmin = 'wp-admin';
   static const String adminAjax = 'admin-ajax.php';
-
-  static const String queryParamDepartureRandomId = 'departure-';
 
   static const String queryParamDepartureId = 'departure_id';
   static const String queryParamDeparture = 'departure';
@@ -34,5 +32,8 @@ abstract class APServerRoute {
 }
 
 abstract class APStationsApiRoutes {
-  static const String path = "WS_ArrivaSLO_TimeTable_DepartureStations.aspx";
+  static const String departurePath =
+      "WS_ArrivaSLO_TimeTable_DepartureStations.aspx";
+  static const String arrivalPath =
+      "WS_ArrivaSLO_TimeTable_ArrivalStations.aspx";
 }

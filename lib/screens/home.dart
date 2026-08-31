@@ -5,12 +5,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/global/global_bloc.dart';
 import '../bloc/home/home_bloc.dart';
+import '../models/journey.dart';
+import '../models/station_suggestion.dart';
 import '../router/routes.dart';
 import '../style/theme.dart';
 import '../widgets/ap_circle_button.dart';
+import '../widgets/ap_favorite_journey_tile.dart';
 import '../widgets/ap_date_field.dart';
 import '../widgets/ap_favorite_list_tile.dart';
 import '../widgets/ap_input_field.dart';
+import 'journey.dart';
 import 'timetable.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -91,6 +95,11 @@ class _HomeScreen extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              _ModeToggle(
+                                isTransferMode: state.isTransferMode,
+                                onChanged: homeBloc.setTransferMode,
+                              ),
+                              const SizedBox(height: 20),
                               Stack(
                                 children: [
                                   Padding(
@@ -102,6 +111,7 @@ class _HomeScreen extends StatelessWidget {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             APInputField(
+                                              key: const ValueKey('field-from'),
                                               suggestionsBoxController: homeBloc
                                                   .fromSuggestionsBoxController,
                                               focusNode: homeBloc.fromFocusNode,
@@ -111,7 +121,30 @@ class _HomeScreen extends StatelessWidget {
                                               isError: state.isFromError,
                                             ),
                                             const SizedBox(height: 20),
+                                            if (state.isTransferMode) ...[
+                                              APInputField(
+                                                key: const ValueKey(
+                                                    'field-transfer'),
+                                                suggestionsBoxController: homeBloc
+                                                    .transferSuggestionsBoxController,
+                                                focusNode:
+                                                    homeBloc.transferFocusNode,
+                                                textEditingController:
+                                                    homeBloc.transferController,
+                                                labelText: "Prestopna postaja",
+                                                isError: state.isTransferError,
+                                                mode: StationFieldMode
+                                                    .transferHub,
+                                                originController:
+                                                    homeBloc.fromController,
+                                                destinationController: homeBloc
+                                                    .destinationController,
+                                              ),
+                                              const SizedBox(height: 20),
+                                            ],
                                             APInputField(
+                                              key: const ValueKey(
+                                                  'field-destination'),
                                               suggestionsBoxController: homeBloc
                                                   .destinationSuggestionsBoxController,
                                               focusNode:
@@ -120,29 +153,41 @@ class _HomeScreen extends StatelessWidget {
                                                   .destinationController,
                                               labelText: "Izstopna postaja",
                                               isError: state.isDestinationError,
+                                              mode: StationFieldMode
+                                                  .reachableFrom,
+                                              // On a journey the last leg
+                                              // starts at the transfer stop,
+                                              // not at the origin.
+                                              originController: state
+                                                      .isTransferMode
+                                                  ? homeBloc.transferController
+                                                  : homeBloc.fromController,
                                             ),
                                           ],
                                         ),
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              right: 15.0,
-                                            ),
-                                            child: AnimatedRotation(
-                                              turns: state.turns,
-                                              duration: const Duration(
-                                                  milliseconds: 250),
-                                              child: APCircleButton(
-                                                onPressed: () =>
-                                                    homeBloc.swap(),
-                                                icon: Icons.swap_vert,
-                                                iconColor: Theme.of(context)
-                                                    .scaffoldBackgroundColor,
+                                        // Swapping is meaningless mid-transfer and the button would
+                                        // overlap the middle field, so it is direct-mode only.
+                                        if (!state.isTransferMode)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: 15.0,
+                                              ),
+                                              child: AnimatedRotation(
+                                                turns: state.turns,
+                                                duration: const Duration(
+                                                    milliseconds: 250),
+                                                child: APCircleButton(
+                                                  onPressed: () =>
+                                                      homeBloc.swap(),
+                                                  icon: Icons.swap_vert,
+                                                  iconColor: Theme.of(context)
+                                                      .scaffoldBackgroundColor,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        )
+                                          )
                                       ],
                                     ),
                                   ),
@@ -244,7 +289,11 @@ class _HomeScreen extends StatelessWidget {
                                   Theme.of(context).primaryColor),
                             ),
                             onPressed: () {
-                              homeBloc.search(context);
+                              if (state.isTransferMode) {
+                                homeBloc.searchJourney(context);
+                              } else {
+                                homeBloc.search(context);
+                              }
                             },
                             child: Padding(
                               padding:
@@ -332,8 +381,7 @@ class _HomeScreen extends StatelessWidget {
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
-                                            actions: <
-                                                CupertinoActionSheetAction>[
+                                            actions: <CupertinoActionSheetAction>[
                                               CupertinoActionSheetAction(
                                                 isDefaultAction: true,
                                                 onPressed: () =>
@@ -371,6 +419,50 @@ class _HomeScreen extends StatelessWidget {
                                     ),
                                 ],
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (state.favoriteJourneys != null &&
+                        state.favoriteJourneys!.isNotEmpty) ...[
+                      Padding(
+                        padding:
+                            const EdgeInsets.only(top: 20, left: 20, right: 20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: Theme.of(context).colorScheme.background,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 25),
+                              Text(
+                                'Priljubljene povezave s prestopom: ',
+                                style: TextStyle(
+                                  color: Theme.of(context).primaryColor,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              for (final Journey journey
+                                  in state.favoriteJourneys!)
+                                APFavoriteJourneyTile(
+                                  journey: journey,
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    APRoute.journey,
+                                    arguments: JourneyScreenArgs(
+                                      journey: journey,
+                                      date: state.selectedDate,
+                                    ),
+                                  ),
+                                  onLongPress: () =>
+                                      homeBloc.removeFavoriteJourney(journey),
+                                ),
+                              const SizedBox(height: 15),
                             ],
                           ),
                         ),
@@ -418,4 +510,66 @@ Future<bool> _onBackPressed(BuildContext context) async {
     ),
   );
   return shouldPop;
+}
+
+/// Switches the search card between a direct ride and a two-leg journey.
+class _ModeToggle extends StatelessWidget {
+  final bool isTransferMode;
+  final void Function(bool) onChanged;
+
+  const _ModeToggle({
+    Key? key,
+    required this.isTransferMode,
+    required this.onChanged,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 15),
+      child: Row(
+        children: [
+          _tab(context,
+              label: 'Direktno', selected: !isTransferMode, value: false),
+          const SizedBox(width: 8),
+          _tab(context,
+              label: 'S prestopom', selected: isTransferMode, value: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required bool value,
+  }) {
+    final Color accent = Theme.of(context).primaryColor;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onChanged(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: accent, width: 1.5),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color:
+                  selected ? Theme.of(context).scaffoldBackgroundColor : accent,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

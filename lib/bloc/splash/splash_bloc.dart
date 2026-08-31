@@ -123,6 +123,7 @@ class SplashBloc extends Bloc<_SplashEvent, SplashState> {
     // It should be false only the first time after update
 
     _globalBloc.getOldFavorites();
+    _globalBloc.getFavoriteJourneys();
     _globalBloc.loadLastSearch();
 
     if (_globalBloc.state.favorites == null) {

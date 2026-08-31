@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 
 import '../screens/home.dart';
+import '../screens/journey.dart';
 import '../screens/settings.dart';
 import '../screens/splash.dart';
 import '../screens/timetable.dart';
@@ -27,6 +28,12 @@ abstract class APRouter {
         return CupertinoPageRoute(
           builder: (context) => TimetableScreen(
             args: settings.arguments as TimetableScreenArgs,
+          ),
+        );
+      case APRoute.journey:
+        return CupertinoPageRoute(
+          builder: (context) => JourneyScreen(
+            args: settings.arguments as JourneyScreenArgs,
           ),
         );
       case APRoute.settings:

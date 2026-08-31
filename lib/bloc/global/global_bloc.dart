@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../models/journey.dart';
 import '../../models/ride.dart';
 import '../../models/station.dart';
 import '../../services/local_storage_service.dart';
@@ -172,5 +173,67 @@ class GlobalBloc {
       lastFrom: lastStations['from'],
       lastTo: lastStations['to'],
     );
+  }
+
+  // JOURNEY FAVOURITES
+  //
+  // Kept separate from [favorites] rather than folded into it: a journey has a
+  // transfer station and no single ride identity, and mixing the two would mean
+  // rewriting the stored format that existing users already have on disk.
+
+  void getFavoriteJourneys() {
+    final List<Journey>? journeys = _localStorageService.getFavoriteJourneys();
+    if (journeys == null) return;
+
+    _state = _state.copyWith(favoriteJourneys: journeys);
+    _logger.info('GlobalBloc.getFavoriteJourneys', 'journeys retrieved');
+  }
+
+  Future<bool> saveFavoriteJourneys() async {
+    final bool? result = await _localStorageService
+        .saveFavoriteJourneys(_state.favoriteJourneys);
+    if (result == null) return false;
+    _logger.info('GlobalBloc.saveFavoriteJourneys', 'journeys saved');
+    return result;
+  }
+
+  bool isFavoriteJourney(Journey journey) =>
+      _state.favoriteJourneys?.contains(journey) ?? false;
+
+  Future<void> addFavoriteJourney(Journey? journey) async {
+    if (journey == null) return;
+
+    final List<Journey> journeys = List<Journey>.from(
+      _state.favoriteJourneys ?? const <Journey>[],
+    );
+    if (journeys.contains(journey)) return;
+
+    journeys.add(journey);
+    _state = _state.copyWith(favoriteJourneys: journeys);
+    _globalFavorites.add(null);
+    await saveFavoriteJourneys();
+  }
+
+  Future<void> removeFavoriteJourney(Journey? journey) async {
+    if (journey == null || _state.favoriteJourneys == null) return;
+
+    final List<Journey> journeys = List<Journey>.from(_state.favoriteJourneys!)
+      ..remove(journey);
+
+    _state = _state.copyWith(favoriteJourneys: journeys);
+    _globalFavorites.add(null);
+    await saveFavoriteJourneys();
+  }
+
+  void reorderFavoriteJourneys(int oldIndex, int newIndex) {
+    if (_state.favoriteJourneys == null) return;
+    if (oldIndex < newIndex) newIndex -= 1;
+
+    final List<Journey> journeys = List<Journey>.from(_state.favoriteJourneys!);
+    journeys.insert(newIndex, journeys.removeAt(oldIndex));
+
+    _state = _state.copyWith(favoriteJourneys: journeys);
+    _globalFavorites.add(null);
+    saveFavoriteJourneys();
   }
 }
