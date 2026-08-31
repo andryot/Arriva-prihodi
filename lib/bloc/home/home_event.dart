@@ -41,3 +41,17 @@ class _FromChangedEvent extends _HomeEvent {
 class _DestinationChangedEvent extends _HomeEvent {
   const _DestinationChangedEvent();
 }
+
+class _SetTransferModeEvent extends _HomeEvent {
+  final bool isTransferMode;
+  const _SetTransferModeEvent(this.isTransferMode);
+}
+
+class _SearchJourneyEvent extends _HomeEvent {
+  final BuildContext context;
+  const _SearchJourneyEvent(this.context);
+}
+
+class _TransferChangedEvent extends _HomeEvent {
+  const _TransferChangedEvent();
+}

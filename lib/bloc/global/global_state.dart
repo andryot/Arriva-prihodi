@@ -2,6 +2,7 @@ part of 'global_bloc.dart';
 
 class GlobalState {
   final List<Ride>? favorites;
+  final List<Journey>? favoriteJourneys;
   final bool automaticScroll;
   final bool isDarkMode;
   final bool isSaveLastSearch;
@@ -13,6 +14,7 @@ class GlobalState {
 
   const GlobalState({
     required this.favorites,
+    required this.favoriteJourneys,
     required this.stations,
     required this.automaticScroll,
     required this.isDarkMode,
@@ -23,6 +25,7 @@ class GlobalState {
 
   const GlobalState.initial()
       : favorites = null,
+        favoriteJourneys = null,
         stations = null,
         automaticScroll = true,
         isDarkMode = true,
@@ -32,6 +35,7 @@ class GlobalState {
 
   GlobalState copyWith({
     List<Ride>? favorites,
+    List<Journey>? favoriteJourneys,
     List<Station>? stations,
     bool? automaticScroll,
     bool? isDarkMode,
@@ -41,6 +45,7 @@ class GlobalState {
   }) {
     return GlobalState(
       favorites: favorites ?? this.favorites,
+      favoriteJourneys: favoriteJourneys ?? this.favoriteJourneys,
       stations: stations ?? this.stations,
       automaticScroll: automaticScroll ?? this.automaticScroll,
       isDarkMode: isDarkMode ?? this.isDarkMode,

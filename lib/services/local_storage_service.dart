@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/journey.dart';
 import '../models/ride.dart';
 import '../style/theme.dart';
 
@@ -25,6 +26,7 @@ class LocalStorageService {
   static const String _theme = 'theme';
   static const String _favorites = 'favorites_new';
   static const String _favoritesOld = 'favorites';
+  static const String _favoriteJourneys = 'favorite_journeys';
   static const String _saveLastSearch = 'save_last_search';
   static const String _lastFrom = 'last_from';
   static const String _lastTo = 'last_to';
@@ -121,5 +123,33 @@ class LocalStorageService {
 
   void setLastTo(String to) async {
     await sharedPreferences.setString(_lastTo, to);
+  }
+
+  /// Two-leg favourites live under their own key so the existing direct
+  /// favourites are never rewritten and cannot be corrupted by this feature.
+  List<Journey>? getFavoriteJourneys() {
+    final List<String>? stored =
+        sharedPreferences.getStringList(_favoriteJourneys);
+
+    if (stored == null) return null;
+
+    final List<Journey> journeys = [];
+    for (final String encoded in stored) {
+      try {
+        journeys.add(Journey.fromJson(json.decode(encoded)));
+      } on FormatException catch (_) {
+        continue;
+      }
+    }
+    return journeys;
+  }
+
+  Future<bool?> saveFavoriteJourneys(List<Journey>? journeys) async {
+    if (journeys == null) return null;
+
+    return await sharedPreferences.setStringList(
+      _favoriteJourneys,
+      journeys.map((Journey j) => json.encode(j.toJson())).toList(),
+    );
   }
 }
